@@ -76,13 +76,6 @@ export function App() {
     });
   };
 
-  const handleRequestFullAudit = (url: string, email: string) => {
-    setProjectModal({
-      isOpen: true,
-      initialType: `Website Audit for ${url} (${email})`
-    });
-  };
-
   const trustedBrands = [
     'VELOUR', 'AURORA PAY', 'VANGUARD LLP', 'KINETIX', 'PULSEFLOW', 'SOLEIL BISTRO', 'MAISON LUXE', 'AURA DENTAL'
   ];
@@ -152,7 +145,7 @@ export function App() {
         <PricingPlans onSelectPlan={handleSelectPlan} />
 
         {/* Free Instant Website Audit Diagnostic Tool */}
-        <WebsiteAuditWidget onRequestFullAudit={handleRequestFullAudit} />
+        <WebsiteAuditWidget />
 
         {/* Verified Client Testimonials & Social Proof */}
         <Testimonials />

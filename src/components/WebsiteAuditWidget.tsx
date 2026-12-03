@@ -11,58 +11,71 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-interface AuditWidgetProps {
-  onRequestFullAudit: (url: string, email: string) => void;
-}
-
-export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAudit }) => {
+export const WebsiteAuditWidget: React.FC = () => {
   const [urlInput, setUrlInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [auditResult, setAuditResult] = useState<{
     url: string;
     overallScore: number;
-    mobileScore: number;
-    speedScore: number;
+    performance: number;
+    accessibilityScore: number;
+    bestPracticesScore: number;
+    strategy: string;
     seoScore: number;
-    conversionScore: number;
     findings: { text: string; status: 'good' | 'warning' | 'urgent' }[];
   } | null>(null);
+  const [auditError, setAuditError] = useState('');
+  const [reportStatus, setReportStatus] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
-  const handleRunAudit = (e: React.FormEvent) => {
+  const handleRunAudit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!urlInput.trim()) return;
 
     setIsAnalyzing(true);
     setAuditResult(null);
-
-    // Simulate real analysis process
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      setAuditResult({
-        url: urlInput.replace(/^https?:\/\//, ''),
-        overallScore: 68,
-        mobileScore: 62,
-        speedScore: 54,
-        seoScore: 78,
-        conversionScore: 65,
-        findings: [
-          { text: 'Mobile tap targets too small; potential thumb reach issues on iOS/Android.', status: 'urgent' },
-          { text: 'Images not served in modern WebP/AVIF formats, slowing mobile LCP time.', status: 'urgent' },
-          { text: 'Missing Schema.org local business structured data for Google Maps rich snippets.', status: 'warning' },
-          { text: 'SSL encryption certificate is valid and working.', status: 'good' },
-          { text: 'Call to action button contrasts below WCAG AA recommended ratio.', status: 'warning' },
-        ]
+    setAuditError('');
+    setReportStatus('');
+    try {
+      const response = await fetch('/api/audits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: urlInput, strategy: 'mobile' }),
       });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'The audit could not be completed.');
+      setAuditResult(result);
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
-    }, 1500);
+    } catch (error) {
+      setAuditError(error instanceof Error ? error.message : 'Could not connect to the audit service.');
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
-  const handleSubmitReport = (e: React.FormEvent) => {
+  const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailInput.trim()) return;
-    onRequestFullAudit(urlInput || 'mysite.com', emailInput);
-    setEmailInput('');
+    setIsSubmittingReport(true);
+    setReportError('');
+    setReportStatus('');
+    try {
+      const response = await fetch('/api/audit-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: urlInput, email: emailInput }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not submit your request.');
+      setReportStatus(`Request saved (${result.reference}). Our team will follow up.`);
+      setEmailInput('');
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : 'Could not connect to the API.');
+    } finally {
+      setIsSubmittingReport(false);
+    }
   };
 
   return (
@@ -76,13 +89,13 @@ export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAu
           <div className="text-center max-w-2xl mx-auto mb-8">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold mb-3">
               <Zap className="w-3.5 h-3.5 text-emerald-400" />
-              <span>100% Free Instant Analysis</span>
+              <span>Live Lighthouse Analysis</span>
             </span>
             <h3 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight font-display">
               Is Your Current Website Costing You Customers?
             </h3>
             <p className="mt-3 text-slate-400 text-sm sm:text-base">
-              Enter your current domain or your competitor’s link to run a complimentary 5-point performance, responsiveness, and conversion check.
+              Enter a public website address to run a live mobile Lighthouse check for performance, accessibility, best practices, and SEO.
             </p>
           </div>
 
@@ -120,6 +133,7 @@ export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAu
               </button>
             </div>
           </form>
+          {auditError && <p role="alert" className="max-w-2xl mx-auto mt-3 text-sm text-rose-300">{auditError}</p>}
 
           {/* Audit Results Container */}
           {auditResult && (
@@ -140,14 +154,14 @@ export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAu
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
                   <Smartphone className="w-4 h-4 text-indigo-400 mx-auto mb-1" />
-                  <div className="text-xl font-bold text-amber-400 font-mono">{auditResult.mobileScore}%</div>
-                  <div className="text-[11px] text-slate-400">Mobile UX</div>
+                  <div className="text-xl font-bold text-amber-400 font-mono">{auditResult.accessibilityScore}%</div>
+                  <div className="text-[11px] text-slate-400">Accessibility</div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
                   <Zap className="w-4 h-4 text-rose-400 mx-auto mb-1" />
-                  <div className="text-xl font-bold text-rose-400 font-mono">{auditResult.speedScore}%</div>
-                  <div className="text-[11px] text-slate-400">Load Speed</div>
+                  <div className="text-xl font-bold text-rose-400 font-mono">{auditResult.performance}%</div>
+                  <div className="text-[11px] text-slate-400">Performance</div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
@@ -158,13 +172,14 @@ export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAu
 
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
                   <Sparkles className="w-4 h-4 text-cyan-400 mx-auto mb-1" />
-                  <div className="text-xl font-bold text-cyan-400 font-mono">{auditResult.conversionScore}%</div>
-                  <div className="text-[11px] text-slate-400">Conversion CRO</div>
+                  <div className="text-xl font-bold text-cyan-400 font-mono">{auditResult.bestPracticesScore}%</div>
+                  <div className="text-[11px] text-slate-400">Best Practices</div>
                 </div>
               </div>
 
               {/* Key Diagnostic Observations */}
               <div className="space-y-2.5 mb-8">
+                {auditResult.findings.length === 0 && <p className="text-sm text-emerald-300">No failed Lighthouse checks were reported for this run.</p>}
                 {auditResult.findings.map((item, idx) => (
                   <div 
                     key={idx}
@@ -185,7 +200,7 @@ export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAu
                 <div>
                   <h5 className="font-bold text-white text-sm">Want our senior developers to fix this?</h5>
                   <p className="text-xs text-slate-300 mt-0.5">
-                    We'll record a personalized 5-minute Loom video audit showing exactly how a rebuild will double your inquiries.
+                    Request a follow-up about this Lighthouse report.
                   </p>
                 </div>
 
@@ -200,11 +215,14 @@ export const WebsiteAuditWidget: React.FC<AuditWidgetProps> = ({ onRequestFullAu
                   />
                   <button
                     type="submit"
+                    disabled={isSubmittingReport}
                     className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs whitespace-nowrap transition cursor-pointer"
                   >
-                    Send Video Audit
+                    {isSubmittingReport ? 'Sending…' : 'Request Follow-up'}
                   </button>
                 </form>
+                {reportError && <p role="alert" className="text-xs text-rose-300 mt-2">{reportError}</p>}
+                {reportStatus && <p role="status" className="text-xs text-emerald-300 mt-2">{reportStatus}</p>}
               </div>
 
             </div>

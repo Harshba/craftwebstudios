@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   X, 
   Sparkles, 
-  Calendar, 
   Send, 
   CheckCircle, 
   CheckCircle2,
   Copy, 
-  Clock, 
   FileText,
   User,
   Mail,
@@ -37,37 +35,63 @@ interface ProjectInquiryModalProps {
   onClose: () => void;
 }
 
+const initialFormData = (data: ProjectModalData) => ({
+  name: '',
+  email: '',
+  company: '',
+  websiteUrl: '',
+  budget: data.initialPrice || (data.estimateDetails ? `₹${data.estimateDetails.totalCost.toLocaleString('en-IN')}` : '₹10,000 - ₹25,000'),
+  message: data.estimateDetails
+    ? `Estimated Scope: ${data.estimateDetails.projectType} (${data.estimateDetails.pageCount}). Features: ${data.estimateDetails.features.join(', ')}. Est: ₹${data.estimateDetails.totalCost.toLocaleString('en-IN')}`
+    : data.initialPlan
+      ? `Interested in ${data.initialPlan} plan (${data.initialPrice || ''}).`
+      : data.initialType || '',
+  preferredContact: 'email',
+});
+
 export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, onClose }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    websiteUrl: '',
-    budget: data.initialPrice || (data.estimateDetails ? `₹${data.estimateDetails.totalCost.toLocaleString('en-IN')}` : '₹10,000 - ₹25,000'),
-    message: data.estimateDetails 
-      ? `Estimated Scope: ${data.estimateDetails.projectType} (${data.estimateDetails.pageCount}). Features: ${data.estimateDetails.features.join(', ')}. Est: ₹${data.estimateDetails.totalCost.toLocaleString('en-IN')}`
-      : data.initialPlan 
-        ? `Interested in ${data.initialPlan} plan (${data.initialPrice || ''}).` 
-        : '',
-    preferredContact: 'email'
-  });
+  const [formData, setFormData] = useState(() => initialFormData(data));
 
   const [submitted, setSubmitted] = useState(false);
   const [bookingRef, setBookingRef] = useState('');
   const [copied, setCopied] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [websiteTrap, setWebsiteTrap] = useState('');
+
+  useEffect(() => {
+    if (!data.isOpen) return;
+    setFormData(initialFormData(data));
+    setSubmitted(false);
+    setBookingRef('');
+    setCopied(false);
+    setSubmitError('');
+    setIsSubmitting(false);
+    setWebsiteTrap('');
+  }, [data.isOpen, data.initialType, data.initialPlan, data.initialPrice, data.estimateDetails]);
 
   if (!data.isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ref = 'CW-' + Math.floor(100000 + Math.random() * 900000);
-    setBookingRef(ref);
-    setSubmitted(true);
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.5 }
-    });
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, website: websiteTrap }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'We could not submit your brief. Please try again.');
+      setBookingRef(result.reference || '');
+      setSubmitted(true);
+      confetti({ particleCount: 100, spread: 70, origin: { y: 0.5 } });
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Network error. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCopyRef = () => {
@@ -100,7 +124,7 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, 
                 Tell Us About Your Vision
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Fill out the brief below and our principal designer & lead engineer will reply with a detailed project proposal within 2 hours.
+                Fill out the brief below and our team will follow up about your project.
               </p>
 
               {/* Estimate Pill if present */}
@@ -119,6 +143,10 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, 
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
+              <label aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+                Leave this field empty
+                <input tabIndex={-1} autoComplete="off" value={websiteTrap} onChange={(e) => setWebsiteTrap(e.target.value)} />
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center gap-1">
@@ -210,11 +238,13 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, 
               <div className="pt-2 space-y-2">
                 <button
                   type="submit"
+                  disabled={isSubmitting}
                   className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-bold text-white bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 shadow-xl shadow-indigo-600/30 transition-all cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Submit Project Brief & Lock In Schedule</span>
+                  <span>{isSubmitting ? 'Submitting…' : 'Submit Project Brief'}</span>
                 </button>
+                {submitError && <p role="alert" className="text-sm text-rose-300 text-center">{submitError}</p>}
 
                 <div className="flex items-center justify-center gap-3 pt-1">
                   <a
@@ -245,7 +275,7 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, 
             </h3>
             
             <p className="text-slate-300 text-sm mt-2 max-w-md mx-auto">
-              Thank you, <strong className="text-white">{formData.name}</strong>. Our lead web architect is reviewing your specifications right now.
+              Thank you, <strong className="text-white">{formData.name}</strong>. Your project brief has been saved. We’ll follow up using your preferred contact method.
             </p>
 
             {/* Reference Badge */}
@@ -267,15 +297,7 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, 
             <div className="max-w-md mx-auto text-left space-y-2 text-xs text-slate-300 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Confirmation email sent to {formData.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>Personalized proposal & timeline returned within 2 hours</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />
-                <span>Optional 15-minute video walkthrough link included</span>
+                <span>Reference saved. We’ll contact you at {formData.email}.</span>
               </div>
             </div>
 
