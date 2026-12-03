@@ -4,7 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { MongoClient } from 'mongodb';
 
 const port = Number(process.env.API_PORT || 3001);
-const host = process.env.API_HOST || '127.0.0.1';
+const host = process.env.API_HOST || '0.0.0.0';
 const mongoUri = process.env.MONGODB_URI;
 if (!mongoUri || !/^mongodb(?:\+srv)?:\/\//i.test(mongoUri)) {
   throw new Error('Set MONGODB_URI to a valid MongoDB connection string in .env.');
