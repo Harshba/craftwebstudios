@@ -29,6 +29,13 @@ try {
   process.exit(1);
 }
 const pageSpeedKey = process.env.PAGESPEED_API_KEY;
+const allowedOrigins = new Set(
+  [
+    'https://craftwebstudios.in',
+    'https://www.craftwebstudios.in',
+    ...(process.env.CORS_ORIGINS || '').split(','),
+  ].map((origin) => origin.trim()).filter(Boolean),
+);
 
 const buckets = new Map();
 function rateAllowed(ip) {
@@ -62,6 +69,19 @@ async function readJson(req) {
 }
 
 const server = createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    res.setHeader('Vary', 'Origin');
+  }
+  if (req.method === 'OPTIONS') {
+    if (!origin || !allowedOrigins.has(origin)) return respond(res, 403, { error: 'Origin not allowed.' });
+    res.writeHead(204);
+    return res.end();
+  }
   const path = new URL(req.url || '/', 'http://localhost').pathname;
   if (req.method === 'GET' && path === '/api/health') {
     try {

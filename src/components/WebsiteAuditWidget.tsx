@@ -10,6 +10,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { postApi } from '../utils/api';
 
 export const WebsiteAuditWidget: React.FC = () => {
   const [urlInput, setUrlInput] = useState('');
@@ -39,13 +40,7 @@ export const WebsiteAuditWidget: React.FC = () => {
     setAuditError('');
     setReportStatus('');
     try {
-      const response = await fetch('/api/audits', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: urlInput, strategy: 'mobile' }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'The audit could not be completed.');
+      const result = await postApi<NonNullable<typeof auditResult>>('/api/audits', { url: urlInput, strategy: 'mobile' });
       setAuditResult(result);
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
     } catch (error) {
@@ -62,13 +57,7 @@ export const WebsiteAuditWidget: React.FC = () => {
     setReportError('');
     setReportStatus('');
     try {
-      const response = await fetch('/api/audit-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: urlInput, email: emailInput }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not submit your request.');
+      const result = await postApi<{ reference: string }>('/api/audit-requests', { url: urlInput, email: emailInput });
       setReportStatus(`Request saved (${result.reference}). Our team will follow up.`);
       setEmailInput('');
     } catch (error) {

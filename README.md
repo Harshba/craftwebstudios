@@ -13,7 +13,7 @@ npm run dev
 npm run dev:api
 ```
 
-Vite proxies `/api` to `http://127.0.0.1:3001` during development. The production Node server serves the built frontend and API from one origin. On Render, set the build command to `npm ci && npm run build` and the start command to `npm start`; Render supplies the `PORT` value, and its environment settings must include `MONGODB_URI`, `MONGODB_DB`, and `ADMIN_TOKEN`. MongoDB stores data outside the app container.
+Vite proxies `/api` to `http://127.0.0.1:3001` during development. For a Render static frontend plus a separate Node web service, set the frontend build environment variable `VITE_API_BASE_URL` to the Node service URL (currently `https://craftwebstudios.onrender.com`) and rebuild the static site. Set the API service's `CORS_ORIGINS` to the frontend origins, comma separated. The alternative single Node service serves the built frontend and API from one origin; on Render use build command `npm ci && npm run build`, start command `npm start`, and set `MONGODB_URI`, `MONGODB_DB`, and `ADMIN_TOKEN`. Render supplies `PORT`; MongoDB stores data outside the app container.
 
 `GET /api/health` is a health check. To retrieve recent inquiries, set a strong `ADMIN_TOKEN` secret on the API and call `GET /api/admin/inquiries` with `Authorization: Bearer <token>`. The optional `limit` query parameter is capped at 500. Treat this token and database as sensitive customer data.
 

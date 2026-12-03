@@ -14,6 +14,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { postApi } from '../utils/api';
 
 export interface ProjectModalData {
   isOpen: boolean;
@@ -77,13 +78,7 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({ data, 
     setIsSubmitting(true);
     setSubmitError('');
     try {
-      const response = await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, website: websiteTrap }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'We could not submit your brief. Please try again.');
+      const result = await postApi<{ reference: string }>('/api/inquiries', { ...formData, website: websiteTrap });
       setBookingRef(result.reference || '');
       setSubmitted(true);
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.5 } });
