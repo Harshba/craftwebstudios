@@ -1,9 +1,10 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { timingSafeEqual } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { MongoClient } from 'mongodb';
 
-const port = Number(process.env.API_PORT || 3001);
+const port = Number(process.env.PORT || process.env.API_PORT || 3001);
 const host = process.env.API_HOST || '0.0.0.0';
 const mongoUri = process.env.MONGODB_URI;
 if (!mongoUri || !/^mongodb(?:\+srv)?:\/\//i.test(mongoUri)) {
@@ -80,6 +81,20 @@ const server = createServer(async (req, res) => {
     }
     const limit = Math.min(500, Math.max(1, Number(new URL(req.url || '/', 'http://localhost').searchParams.get('limit')) || 100));
     return respond(res, 200, { inquiries: await inquiries.find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(limit).toArray() });
+  }
+  if (!path.startsWith('/api/')) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return respond(res, 404, { error: 'Not found' });
+    try {
+      const html = await readFile(new URL('../dist/index.html', import.meta.url));
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-cache',
+        'x-content-type-options': 'nosniff',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : html);
+    } catch {
+      return respond(res, 503, { error: 'Frontend build not found. Run npm run build before starting the production server.' });
+    }
   }
   if (req.method !== 'POST' || !['/api/inquiries', '/api/audit-requests', '/api/audits'].includes(path)) {
     return respond(res, 404, { error: 'Not found' });

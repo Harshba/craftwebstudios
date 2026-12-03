@@ -13,7 +13,7 @@ npm run dev
 npm run dev:api
 ```
 
-Vite proxies `/api` to `http://127.0.0.1:3001` during development. For production, deploy the frontend and Node API behind the same origin (or configure the frontend host to proxy `/api` to the API). Start the API with `npm run start:api` and set `API_HOST=0.0.0.0` if your container host requires it. MongoDB stores data outside the app container.
+Vite proxies `/api` to `http://127.0.0.1:3001` during development. The production Node server serves the built frontend and API from one origin. On Render, set the build command to `npm ci && npm run build` and the start command to `npm start`; Render supplies the `PORT` value, and its environment settings must include `MONGODB_URI`, `MONGODB_DB`, and `ADMIN_TOKEN`. MongoDB stores data outside the app container.
 
 `GET /api/health` is a health check. To retrieve recent inquiries, set a strong `ADMIN_TOKEN` secret on the API and call `GET /api/admin/inquiries` with `Authorization: Bearer <token>`. The optional `limit` query parameter is capped at 500. Treat this token and database as sensitive customer data.
 
