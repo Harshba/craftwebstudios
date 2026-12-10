@@ -26,12 +26,13 @@ const detectViewport = (): 'desktop' | 'tablet' | 'mobile' => {
 
 export const ResponsiveShowcase: React.FC<ResponsiveShowcaseProps> = ({ onSelectTemplate }) => {
   const [selectedDemoId, setSelectedDemoId] = useState('saas');
-  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>(detectViewport);
+  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [cartCount, setCartCount] = useState(1);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
 
   useEffect(() => {
     const onResize = () => setViewport(detectViewport());
+    onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);

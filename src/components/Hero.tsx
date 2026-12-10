@@ -27,11 +27,12 @@ const detectDevice = (): 'desktop' | 'tablet' | 'mobile' => {
 };
 
 export const Hero: React.FC<HeroProps> = ({ onOpenEstimator, onOpenConsultation }) => {
-  const [deviceView, setDeviceView] = useState<'desktop' | 'tablet' | 'mobile'>(detectDevice);
+  const [deviceView, setDeviceView] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
 
   // Keep the preview matched to the real screen when orientation / window changes
   useEffect(() => {
     const onResize = () => setDeviceView(detectDevice());
+    onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
