@@ -23,4 +23,4 @@ try {
   await writeFile(outputPath, html.replace(root, `<div id="root">${markup}</div>`));
 } finally {
   await server.close();
-}
+ }
